@@ -11,7 +11,7 @@ export const options = {
     // Agreed gates: <1% failed requests, >99% checks, p95<500ms, p99<1000ms overall.
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
-    http_req_duration: ['p(95)<500', 'p(99)<1000'],
+    http_req_duration: ['p(95)<1'],  // seeded impossible threshold (expect exit 99)
     // Per-endpoint p95 keeps a slow endpoint from hiding behind the global aggregate.
     'http_req_duration{endpoint:health}': ['p(95)<500'],
     'http_req_duration{endpoint:catalog}': ['p(95)<500'],
@@ -34,3 +34,4 @@ export default function () {
   // Paces each VU to ~1 iteration/second to keep the smoke load predictable.
   sleep(1);
 }
+
