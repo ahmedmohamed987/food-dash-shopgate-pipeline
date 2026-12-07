@@ -16,7 +16,7 @@ The app has no persistent database. Product data and demo orders live in process
 
 Each test job installs from the lockfile with `npm ci`, then starts the local app. API and browser checks run on separate GitHub-hosted runners. Performance and security jobs start their own app copy because runners do not share processes or files. Failed-job reports are uploaded before the final gate evaluates results. The jobs run independently to keep feedback time bounded; `quality-gate` always runs after them and fails if any required result is not `success` (including a skipped or cancelled job). The independent jobs also make each gate's failure visible on its own (a deliberate UI/API failure, a k6 threshold breach, or a ZAP FAIL rule) rather than hiding it behind a serial dependency.
 
-**Pull-request duration (measured):** PR #1 (ZAP workspace fix, same four gate jobs) completed in ~2m 25s wall-clock from run creation to all jobs finished (run https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/actions/runs/46670202779, created 23:06:06Z, updated 23:08:31Z). The parallel layout keeps PR feedback close to the slowest single job instead of the sum of all jobs.
+**Pull-request duration (measured):** PR #1 (ZAP workspace fix, same four gate jobs) completed in ~2m 25s wall-clock from run creation to all jobs finished (run https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670202779, created 23:06:06Z, updated 23:08:31Z). The parallel layout keeps PR feedback close to the slowest single job instead of the sum of all jobs.
 
 ## Gates and thresholds
 
@@ -44,6 +44,7 @@ The workflow and local command pass `--autooff` so the baseline CLI's documented
 
 ## Hosted verification and remaining evidence
 
-The repository is public and its `main` branch has an active ruleset requiring a pull request, the `quality-gate` check and an up-to-date branch, with no bypass. This is a solo-developer repository, so required approvals are not configured (a self-approval rule would block the only maintainer); the merge gate is enforced by the required `quality-gate` status check and up-to-date branch requirement. Main run #7 passed API, UI, k6, ZAP and the quality gate, then published the report artifact. The Pages report URL https://engahmedmohameda.github.io/food-dash-shopgate-pipeline/ was verified to return HTTP 200 after the report-root fix.
+The repository is public and its `main` branch has an active ruleset requiring a pull request, the `quality-gate` check and an up-to-date branch, with no bypass. This is a solo-developer repository, so required approvals are not configured (a self-approval rule would block the only maintainer); the merge gate is enforced by the required `quality-gate` status check and up-to-date branch requirement. Main run #7 passed API, UI, k6, ZAP and the quality gate, then published the report artifact. The Pages report URL https://ahmedmohamed987.github.io/food-dash-shopgate-pipeline/ was verified to return HTTP 200 after the report-root fix.
 
 The assignment's three seeded-fault PR demonstrations are recorded in this repository's PR history (see `evidence/README.md`): a UI/API regression PR, an impossible k6 threshold PR (exit code 99), and a ZAP FAIL-rule PR (exit code 1). Each shows a blocked required gate and a fixed green result before/without merge.
+
