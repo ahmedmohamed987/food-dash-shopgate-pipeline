@@ -1,4 +1,4 @@
-name: FoodDash Continuous Testing
+﻿name: FoodDash Continuous Testing
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Least privilege by default; the Pages deployment job elevates only what it needs.
 permissions:
   contents: read
 
@@ -14,6 +15,7 @@ jobs:
   api-tests:
     name: api-tests
     runs-on: ubuntu-latest
+    # Bounds a hung install/server/test so the runner is released promptly.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +27,10 @@ jobs:
       - name: Run API tests
         run: npm run test:api
         env:
+          # Mapped only to the test step that performs synthetic-order cleanup.
           DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
       - name: Upload API report and traces
+        # Upload on failure/cancel too so the report/trace is available for diagnosis.
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -34,11 +38,13 @@ jobs:
           path: |
             playwright-report/
             test-results/
+          # 14 days keeps evidence for grading/review without retaining it indefinitely.
           retention-days: 14
 
   ui-tests:
     name: ui-tests
     runs-on: ubuntu-latest
+    # UI job allows extra time for Chromium install + browser startup.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -52,8 +58,10 @@ jobs:
       - name: Run browser regression tests
         run: npm run test:ui
         env:
+          # Mapped only to the test step that performs synthetic-order cleanup.
           DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
       - name: Upload UI report and traces
+        # Upload on failure/cancel too so the report/trace is available for diagnosis.
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -61,11 +69,13 @@ jobs:
           path: |
             playwright-report/
             test-results/
+          # 14 days keeps evidence for grading/review without retaining it indefinitely.
           retention-days: 14
 
   perf-smoke:
     name: perf-smoke
     runs-on: ubuntu-latest
+    # Covers app startup + 30s smoke (and optional 1m load profile).
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -88,16 +98,17 @@ jobs:
         run: |
           docker run --rm --network host \
             -e BASE_URL=http://127.0.0.1:3000 \
-            -v "$PWD:/work" -w /work grafana/k6:latest \
+            -v "$PWD:/work" -w /work grafana/k6:0.49.0 \
             run --summary-export=/work/perf-summary.json /work/perf/smoke.js
       - name: Run the bounded load profile on main or manual dispatch
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         run: |
           docker run --rm --network host \
             -e BASE_URL=http://127.0.0.1:3000 \
-            -v "$PWD:/work" -w /work grafana/k6:latest \
+            -v "$PWD:/work" -w /work grafana/k6:0.49.0 \
             run --summary-export=/work/perf-load-summary.json /work/perf/load.js
       - name: Upload k6 summaries and server log
+        # Upload on failure/cancel too so threshold breaches and logs are inspectable.
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -106,11 +117,13 @@ jobs:
             perf-summary.json
             perf-load-summary.json
             app.log
+          # 14 days keeps evidence for grading/review without retaining it indefinitely.
           retention-days: 14
 
   security-zap:
     name: security-zap
     runs-on: ubuntu-latest
+    # ZAP baseline needs time to start, spider passively, and write reports.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -136,12 +149,12 @@ jobs:
         run: |
           # Use the documented baseline CLI exit codes for the ZAP gate decision.
           set +e
-          docker run --rm -t --network host \
+          docker run --rm -t --add-host=host.docker.internal:host-gateway \
             -v "$PWD:/zap/wrk:rw" -w /zap/wrk \
             ghcr.io/zaproxy/zaproxy:stable \
             bash -c '
               set +e
-              zap-baseline.py -t http://127.0.0.1:3000 \
+              zap-baseline.py -t http://host.docker.internal:3000 \
                 -c zap/baseline.conf -r zap/baseline.html -J zap/baseline.json --autooff -d
               zap_exit=$?
               echo "ZAP daemon output (last 120 lines):"
@@ -158,6 +171,7 @@ jobs:
             *) echo "Decision: FAIL - unexpected exit code"; exit 1 ;;
           esac
       - name: Upload ZAP reports
+        # Upload on failure/cancel too so alerts/scan errors can be triaged from artifacts.
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -166,13 +180,16 @@ jobs:
             zap/baseline.html
             zap/baseline.json
             app.log
+          # 14 days keeps evidence for grading/review without retaining it indefinitely.
           retention-days: 14
 
   quality-gate:
     name: quality-gate
     runs-on: ubuntu-latest
     needs: [api-tests, ui-tests, perf-smoke, security-zap]
+    # Run even when a dependency failed/cancelled so we can report every gate result.
     if: ${{ always() }}
+    # Aggregation only; no installs or tests.
     timeout-minutes: 2
     steps:
       - name: Print gate results
@@ -204,8 +221,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [api-tests, ui-tests, perf-smoke, security-zap, quality-gate]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.quality-gate.result == 'success' }}
+    # Download + upload + deploy of the static report.
     timeout-minutes: 10
     permissions:
+      # pages:write + id-token:write are required only for the Pages OIDC deployment.
       pages: write
       id-token: write
     environment:

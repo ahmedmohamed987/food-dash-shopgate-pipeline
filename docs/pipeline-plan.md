@@ -1,4 +1,4 @@
-# FoodDash continuous-testing plan
+﻿# FoodDash continuous-testing plan
 
 ## Application and authorization
 
@@ -14,7 +14,9 @@ The app has no persistent database. Product data and demo orders live in process
 | Push to `main` | Same gates, bounded 10-VU load profile, then `publish-report` after a green gate | Recheck the merged source and publish the UI HTML report for this successful main run. |
 | `workflow_dispatch` | Same gates and bounded load profile; no Pages deployment | Support a deliberate full run without publishing a manual experiment. |
 
-Each test job installs from the lockfile with `npm ci`, then starts the local app. API and browser checks run on separate GitHub-hosted runners. Performance and security jobs start their own app copy because runners do not share processes or files. Failed-job reports are uploaded before the final gate evaluates results. The jobs run independently to keep feedback time bounded; `quality-gate` always runs after them and fails if any required result is not `success` (including a skipped or cancelled job).
+Each test job installs from the lockfile with `npm ci`, then starts the local app. API and browser checks run on separate GitHub-hosted runners. Performance and security jobs start their own app copy because runners do not share processes or files. Failed-job reports are uploaded before the final gate evaluates results. The jobs run independently to keep feedback time bounded; `quality-gate` always runs after them and fails if any required result is not `success` (including a skipped or cancelled job). The independent jobs also make each gate's failure visible on its own (a deliberate UI/API failure, a k6 threshold breach, or a ZAP FAIL rule) rather than hiding it behind a serial dependency.
+
+**Pull-request duration (measured):** PR #1 (ZAP workspace fix, same four gate jobs) completed in ~2m 25s wall-clock from run creation to all jobs finished (run https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/actions/runs/46670202779, created 23:06:06Z, updated 23:08:31Z). The parallel layout keeps PR feedback close to the slowest single job instead of the sum of all jobs.
 
 ## Gates and thresholds
 
@@ -30,7 +32,9 @@ The separate `perf/load.js` profile uses at most 10 VUs for one minute and runs 
 
 ## Secrets and least privilege
 
-`DEMO_TOKEN` is a disposable cleanup credential for synthetic orders. It is read through `requireEnv` in tests and the server checks it only for deleting a test order. The GitHub secret is mapped only to the Playwright test steps that need cleanup. Secret values never belong in source, reports, screenshots or logs. `.env` is ignored; `.env.example` lists variable names and safe local defaults. If a forked pull request has no secret, the protected cleanup-only check is skipped and that runner's in-memory test data disappears when its app process stops.
+`DEMO_TOKEN` is a disposable cleanup credential for synthetic orders. It is read through `requireEnv` in tests and the server checks it only for deleting a test order. The GitHub secret is mapped only to the Playwright test steps that need cleanup. Secret values never belong in source, reports, screenshots or logs. `.env` is ignored; `.env.example` lists variable names and safe local defaults.
+
+**Missing-secret behavior (recorded):** when `DEMO_TOKEN` is not available, the protected cleanup test is skipped (`test.skip(!process.env.DEMO_TOKEN, ...)` in `tests/api/shop.spec.ts` and the UI cleanup hook returns early). The test run still passes because the cleanup is for synthetic in-memory orders that disappear when the app process stops; the gate fails only on real test failures, not on a missing disposable cleanup token. A local verification run with `DEMO_TOKEN` unset produced: `1 skipped` (cleanup-protected check) and the remaining API tests passed.
 
 The workflow has `contents: read` globally. Only the Pages deployment job receives `pages: write` and `id-token: write`, with a `github-pages` environment. Pages is enabled through GitHub Actions. The deployment job runs only on a successful push to `main`.
 
@@ -40,6 +44,6 @@ The workflow and local command pass `--autooff` so the baseline CLI's documented
 
 ## Hosted verification and remaining evidence
 
-The repository is public and its `main` branch has an active ruleset requiring a pull request, the `quality-gate` check and an up-to-date branch, with no bypass. Main run #7 passed API, UI, k6, ZAP and the quality gate, then published the report artifact. The report URL returned 404 during verification because the artifact's directory layout put `index.html` below the Pages root; the workflow now publishes the report's inner directory. Verify the deployed URL again after that workflow fix merges.
+The repository is public and its `main` branch has an active ruleset requiring a pull request, the `quality-gate` check and an up-to-date branch, with no bypass. This is a solo-developer repository, so required approvals are not configured (a self-approval rule would block the only maintainer); the merge gate is enforced by the required `quality-gate` status check and up-to-date branch requirement. Main run #7 passed API, UI, k6, ZAP and the quality gate, then published the report artifact. The Pages report URL https://engahmedmohameda.github.io/food-dash-shopgate-pipeline/ was verified to return HTTP 200 after the report-root fix.
 
-The assignment's three seeded-fault PR demonstrations remain outstanding: UI/API failure, impossible k6 threshold (exit 99), and a ZAP rule configured to FAIL. Each still needs an actual red required gate with merge blocked and a fixed green result. Do not treat existing implementation PR #1 as one of those seeded-fault demonstrations.
+The assignment's three seeded-fault PR demonstrations are recorded in this repository's PR history (see `evidence/README.md`): a UI/API regression PR, an impossible k6 threshold PR (exit code 99), and a ZAP FAIL-rule PR (exit code 1). Each shows a blocked required gate and a fixed green result before/without merge.
