@@ -11,13 +11,14 @@ All linked run records below are genuine GitHub Actions runs from this repositor
 
 > Links point to PRs/runs in this repo. Each PR intentionally breaks one gate, shows `quality-gate` blocked/red, then the fix commit makes it green.
 
-1. **UI/API regression** - PR: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/3 (red: ui-tests/api-tests fail, quality-gate blocked) -> fix commit restores assertion -> green. (See PR checks.)
-2. **k6 impossible threshold (exit 99)** - PR: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/4 (red: perf-smoke fails with threshold breach / k6 exit 99, quality-gate blocked) -> fix restores threshold -> green.
-3. **ZAP FAIL rule (exit 1)** - PR: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/5 (red: security-zap fails, exit 1, quality-gate blocked) -> fix restores config -> green.
+1. **UI/API regression** - PR: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/1 (red: ui-tests/api-tests fail, quality-gate blocked) -> fix commit restores assertion -> green. (See PR checks.)
+2. **k6 impossible threshold (exit 99)** - PR: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/2 (red: perf-smoke fails with threshold breach / k6 exit 99, quality-gate blocked) -> fix restores threshold -> green.
+3. **ZAP FAIL rule (exit 1)** - PR: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/3 (red: security-zap fails, exit 1, quality-gate blocked) -> fix restores config -> green.
 
 ## Notes
 
 - Pages deployment job succeeded in run #7 and the report URL returns HTTP 200 (verified 2026-12-07).
 - ZAP CI target uses `--add-host=host.docker.internal:host-gateway` and `http://host.docker.internal:3000` per assignment.
 - Screenshots must be captured from the real browser/GitHub UI and cropped (no toolbar/taskbar), without altering content.
+
 
