@@ -34,3 +34,5 @@ export default function () {
   // Paces each VU to ~1 iteration/second to keep the smoke load predictable.
   sleep(1);
 }
+
+
