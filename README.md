@@ -4,11 +4,11 @@ This repository adapts the FoodDash Mini Checkout practice page into a small, lo
 
 **Scope note:** the supplied course ZIP contains a booking app rather than the required e-shop. FoodDash is therefore a disclosed practice substitute, not the original ShopGate store. It is an in-memory demo without a database or real payment processing.
 
-[![Build FoodDash CI quality pipeline](https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml/badge.svg?branch=main)](https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml)
+[![Build FoodDash CI quality pipeline](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml/badge.svg?branch=main)](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml)
 
-- Latest successful main run: [run #7](https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/actions/runs/46670812409)
-- Published Playwright UI report: [GitHub Pages report](https://engahmedmohameda.github.io/food-dash-shopgate-pipeline/) (verified HTTP 200)
-- ZAP workspace-fix PR (implementation PR, not a seeded-fault demo): [PR #1](https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/pull/1)
+- Latest successful main run: [run #7](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670812409)
+- Published Playwright UI report: [GitHub Pages report](https://ahmedmohamed987.github.io/food-dash-shopgate-pipeline/) (verified HTTP 200)
+- ZAP workspace-fix PR (implementation PR, not a seeded-fault demo): [PR #1](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/1)
 
 ## Pipeline jobs
 
@@ -105,3 +105,4 @@ Each demonstration is a real PR with a deliberate fault, a blocked `quality-gate
 - ZAP FAIL rule (exit 1): PR (see evidence/README.md) — red `security-zap`/`quality-gate`, fixed by restoring rule.
 
 See `evidence/README.md` for the exact PR/run links and screenshots.
+
