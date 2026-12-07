@@ -5,7 +5,7 @@ let createdOrderId: number | undefined;
 
 test.afterEach(async ({ request }) => {
   if (!createdOrderId || !process.env.DEMO_TOKEN) return;
-  await request.delete(`/api/orders/${createdOrderId}`, {
+  await request.delete(/api/orders/, {
     headers: { 'x-demo-token': requireEnv('DEMO_TOKEN') },
   });
   createdOrderId = undefined;
@@ -14,7 +14,7 @@ test.afterEach(async ({ request }) => {
 test('shows the live menu and starts with an empty basket', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'FoodDash' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Today’s menu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today\u2019s menu' })).toBeVisible();
   await expect(page.getByTestId('add-burger')).toBeVisible();
   await expect(page.getByText('Your basket is empty.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Place demo order' })).toBeDisabled();
