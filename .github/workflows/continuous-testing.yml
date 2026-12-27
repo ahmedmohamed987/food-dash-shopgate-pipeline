@@ -24,6 +24,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check required cleanup token
+        shell: bash
+        env:
+          DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
+        run: |
+          if [[ -z "$DEMO_TOKEN" ]]; then
+            echo "::error::Required environment variable DEMO_TOKEN is not set. Configure the repository Actions secret."
+            exit 1
+          fi
       - name: Run API tests
         run: npm run test:api
         env:
@@ -55,6 +64,15 @@ jobs:
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check required cleanup token
+        shell: bash
+        env:
+          DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
+        run: |
+          if [[ -z "$DEMO_TOKEN" ]]; then
+            echo "::error::Required environment variable DEMO_TOKEN is not set. Configure the repository Actions secret."
+            exit 1
+          fi
       - name: Run browser regression tests
         run: npm run test:ui
         env:

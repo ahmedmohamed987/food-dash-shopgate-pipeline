@@ -1,20 +1,19 @@
-﻿# CI failure triage
+# CI failure triage
 
-These entries are from actual GitHub Actions runs. Both failures were in the ZAP container startup path; API, UI and k6 passed in each run.
+## Scope of this log
 
-## Run 1 â€” initial ZAP startup failure
+The previously handed-in notes cited run IDs 46666594633 and 46669572230 as ZAP startup failures. On 2026-12-27, those IDs and the associated 46670… IDs returned not found from the public Actions API for this repository. The prior notes also cited details that were not independently available in the current repository’s public run data. They are retained here only as an audit trail of the mismatch; they are not claimed as verified evidence for this hand-in.
 
-- Run URL / commit: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46666594633 â€” `a9d0647`
-- First failing step and error line: `Run the authorized passive baseline scan`; `Failed to start ZAP :(`, ZAP exit code 3, followed by `Decision: FAIL - the scan did not complete`.
-- Classification: Environment / container startup failure. This was not a detected application alert; the scanner did not complete.
-- Evidence checked: The Actions job log; the successful API, UI, and performance jobs; the uploaded artifact list. No ZAP report was produced, so no alert conclusion was drawn.
-- Smallest fix and verification: Added diagnostics and adjusted container networking while isolating the issue. Those attempts still failed; the later permission correction is recorded in Run 2 and successful main run #7 verifies the fix.
+## Current repository seeded-fault runs
 
-## Run 2 â€” ZAP daemon log could not be created
+| Run | Observed result from public GitHub job metadata | Classification |
+|---|---|---|
+| [47791707050](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791707050) | `ui-tests` and `quality-gate` failed; other gates succeeded | Expected UI fault on PR #1. Raw failure line and trace were not accessible through the public API used here. |
+| [47791809764](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791809764) | `perf-smoke` and `quality-gate` failed | Expected impossible k6 threshold on PR #2. The fixed PR run 47792372510 succeeded. |
+| [47791969966](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791969966) | `security-zap` and `quality-gate` failed | Expected ZAP seeded fault on PR #3. Later run 47792379630 still had `security-zap` and `quality-gate` fail, so root cause of the repair-run failure remains open. |
 
-- Run URL / commit: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46669572230 â€” commit before the workspace permission fix.
-- First failing step and error line: ZAP baseline returned exit code 3; diagnostic output reported `cannot open '/zap/wrk/zap.out' for reading: No such file or directory` and the scan was marked incomplete.
-- Classification: Environment / container filesystem permissions. The ZAP container user could not create its daemon log at the mounted workspace root; failure to read the expected log was the diagnostic symptom.
-- Evidence checked: The complete failed step output and upload step; earlier startup failures; successful API, UI and k6 jobs. A missing log alone did not establish a scan result.
-- Smallest fix and verification: Changed preparation to `chmod a+w . zap`, allowing the container user to create root-level `zap.out` and report files. The PR fix passed and merged; main run #7 (https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670812409) completed `security-zap`, `quality-gate`, and report publishing successfully.
+Do not infer the exact failing assertion, k6 exit code, or ZAP alert solely from a job-level red status. Read the run log and report artifact before recording exact output. Capture the fixed-green runs for PR #1 and PR #3 before calling those demonstrations complete.
 
+## Missing-secret check
+
+The workflow now has a preflight step in both Playwright jobs. When `DEMO_TOKEN` is absent it prints `Required environment variable DEMO_TOKEN is not set. Configure the repository Actions secret.` and exits 1. A CI run demonstrating this path is still needed; no repository secret was changed as part of this local remediation.
