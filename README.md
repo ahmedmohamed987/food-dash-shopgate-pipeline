@@ -7,7 +7,7 @@ The course ZIP attached to the assignment is the MergeGuard booking application,
 [![Build FoodDash CI quality pipeline](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml/badge.svg?branch=main)](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml)
 
 - Public repository: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline
-- Successful main run checked during this remediation: [run 47792684765](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792684765)
+- Latest main run after the ZAP repair merge: [run 52126166632](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52126166632)
 - Published Playwright report: https://ahmedmohamed987.github.io/food-dash-shopgate-pipeline/
 
 ## Pipeline jobs
@@ -25,9 +25,7 @@ The workflow runs on pull requests to `main`, pushes to `main`, and manual dispa
 
 ## Evidence status
 
-The seeded-fault PRs exist. PR #2 has a red run for the impossible k6 threshold followed by a green run after restoring the threshold. PR #1 and PR #3 have red gate runs, but the most recent recorded repair runs remain red. They are not complete demonstrations until each repaired PR has a green `quality-gate` run.
-
-See [evidence/README.md](evidence/README.md) for run URLs and what still needs capture. Branch protection screenshot, three unchanged-commit reruns, a CI missing-secret run, and the test.only/trace walkthrough also remain outstanding evidence.
+All three seeded-fault demonstrations have red and repaired green Actions evidence. The UI/API repair (#1), remediation bundle (#4), and ZAP repair (#3) are merged into `main`; #2 retains its red/green threshold evidence. The `quality-gate` is required by branch protection. See [evidence/README.md](evidence/README.md) for exact run links, including three successful same-commit reruns for PR #1 and the hosted missing-secret failure followed by a passing rerun.
 
 ## Local setup
 
@@ -78,6 +76,7 @@ docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}/zap:/zap
 ```
 
 Use these commands only against the local app or its own GitHub runner copy. Keep ZAP reports as evidence and review them before claiming a scan passed.
+
 ## Pipeline and triage notes
 
 - [Pipeline plan](docs/pipeline-plan.md)

@@ -1,33 +1,29 @@
 # Evidence index
 
-The public Actions API and run pages were checked on 2026-12-27. Links below point to actual pull requests and Actions runs. Job results are recorded from GitHub’s public run/job metadata; the API did not expose raw job logs, so exact step output and trace contents are not claimed here.
+Status checked on 2026-12-27 against GitHub Actions, pull request, and repository settings metadata. Hosted runs are linked below; local-only artifacts are labeled separately in `local-verification.md`.
 
-## Main run and report
+## Repository and protection
 
-- Successful main run: [run 47792684765](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792684765). The run completed successfully.
+- PR #4 remediation bundle merged as `493b74c`: [PR #4](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/4).
+- UI repair PR #1 merged as `96c28ad`: [PR #1](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/1).
+- ZAP repair PR #3 merged as `754857e`: [PR #3](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/3).
+- Main runs after PR #4 and PR #1 passed: [52124577399](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52124577399) and [52125780914](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52125780914). Main run after PR #3 passed all jobs: [52126166632](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52126166632).
+- Branch protection requires `quality-gate` on `main`, requires up-to-date PR branches, enables admin enforcement, requires conversation resolution, blocks force pushes and branch deletion, and sets approvals to zero for the solo maintainer flow. Verified through the authenticated GitHub API.
+- Repository secret `DEMO_TOKEN` is generated synthetic data. It is not stored in source or printed by workflows; it is mapped only to API/UI test steps.
 - Published Playwright report: https://ahmedmohamed987.github.io/food-dash-shopgate-pipeline/
-- The current PR numbering is #1 UI/API, #2 k6, and #3 ZAP. Old notes calling PR #1 a ZAP workspace fix were unmatched and should not be reused as evidence.
 
-## Seeded-fault PR status
+## Seeded faults and repair evidence
 
-| Fault | PR | Red run | Repair run | Verified status |
-|---|---|---|---|---|
-| UI/API regression | [PR #1](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/1) | [47791707050](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791707050) — `ui-tests` and `quality-gate` failed | [47795003199](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47795003199) — still failed | Red proof exists; fixed-green proof is missing. Inspect the latest diff and restore the valid UI assertion and cleanup request before a green rerun. |
-| k6 impossible threshold (exit 99) | [PR #2](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/2) | [47791809764](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791809764) — `perf-smoke` and `quality-gate` failed | [47792372510](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792372510) — all gate jobs and `quality-gate` succeeded | Red and fixed-green runs exist. The current PR diff restores the agreed threshold. |
-| ZAP rule 10021 set to FAIL | [PR #3](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/3) | [47791969966](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791969966) — `security-zap` and `quality-gate` failed | [47792379630](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792379630) — `security-zap` and `quality-gate` still failed | Red proof exists; fixed-green proof is missing. The repair commit is not proven green. |
+| Fault | Red run | Green repair evidence | Result |
+|---|---|---|---|
+| UI/API cleanup request and order assertions ([PR #1](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/1)) | [47791707050](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791707050) | [52123148792](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52123148792), attempts 2, 3, and 4 all passed on unchanged head `9fccd928838127be180db602314be0130a41f1e8`; updated head passed in [52125158366](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52125158366) | Invalid delete URL repaired; synthetic order totals/payment mode asserted; merged. |
+| k6 impossible threshold (exit 99) ([PR #2](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/2)) | [47791809764](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791809764) | [47792372510](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792372510) | Threshold restored; red and green evidence exist. |
+| ZAP rule 10021 set to FAIL ([PR #3](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/3)) | [47791969966](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47791969966) | [52124199489](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52124199489) and up-to-date [52125930686](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52125930686) | Restored the agreed baseline rule and retained response-header evidence; merged. |
 
-The latest inspected PR heads are #1 `6739b3d`, #2 `017f482`, and #3 `80d9eb8`. PR #1 and #3 are still open and need valid final repair commits followed by green Actions runs. Do not describe these two as completed demonstrations yet.
+## Failure proof and local checks
 
-## Local verification already done
+- Missing-secret CI failure: attempt 1 of [PR #4 run 52123639412](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/52123639412) failed API/UI token preflights while the repository secret was absent. After adding the approved synthetic secret, attempt 2 passed on the same commit. Failure logs were checked without exposing any credential.
+- ZAP now writes reports and `response-headers.txt` inside the mounted `zap` directory; the scanner no longer receives a writable mount of the whole repository.
+- Local Playwright/typecheck, missing-secret check, `test.only` guard, retry trace diagnosis, k6 smoke, and ZAP baseline are recorded in [local-verification.md](local-verification.md). These are not described as hosted test results.
+- No GitHub settings screenshot was saved. Branch protection was checked through the authenticated GitHub API.
 
-Local Playwright/typecheck, missing-secret and `test.only` results, retry trace diagnosis, k6 smoke result, and ZAP baseline are recorded in [local-verification.md](local-verification.md). Local curl headers, repeat-each output, and ZAP reports are saved beside it. These are clearly marked as local results.
-
-## Other evidence still to capture
-
-- Branch protection screenshot from repository Settings, showing `quality-gate` required on `main`.
-- Three consecutive reruns of one unchanged PR commit, with exact run URLs and matching head SHA.
-- A CI run with `DEMO_TOKEN` intentionally absent, showing the explicit missing-variable failure. Do this only after the fixed workflow is pushed and do not delete a needed repository secret permanently.
-- A `test.only` CI failure and a short trace-reading note linked to its uploaded artifact.
-- The workflow now retains `zap/response-headers.txt` with the ZAP artifact. A hosted green ZAP run still needs to confirm the final baseline.
-
-No screenshot or report is represented as captured when it is not present in this repository.
