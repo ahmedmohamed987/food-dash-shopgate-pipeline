@@ -1,49 +1,42 @@
-﻿# FoodDash continuous-testing plan
+# FoodDash continuous-testing plan
 
-## Application and authorization
+## Target and authorization
 
-This project adapts the FoodDash Mini Checkout practice page into a small local e-shop test target. The app and its CI runner are the only authorized scan and load-test targets. ZAP runs its passive baseline mode only. k6 calls only the local read-only `/api/health` and `/api/products` endpoints. All product, coupon and order values are fictional; no real payment, customer record, or external host is used.
+FoodDash Mini Checkout is this repository’s own synthetic e-shop target. It exposes a local menu, coupon and demo-order flow. Orders are in process memory, disappear when the server stops, and do not charge a payment method. The course ZIP inspected for this task contains the MergeGuard booking app, not an e-shop; it is not used as a scan target. k6 and ZAP target only the local app started by this repository and its GitHub runner copy.
 
-The app has no persistent database. Product data and demo orders live in process memory and reset when the server restarts. A PostgreSQL service is therefore unnecessary for these checks. This design is for a practice pipeline, not a production commerce backend.
-
-## Events and job plan
+## Event and job plan
 
 | Event | Jobs | Reason |
 |---|---|---|
-| `pull_request` targeting `main` | `api-tests`, `ui-tests`, `perf-smoke`, `security-zap`, `quality-gate` | Run all merge-blocking checks against the proposed change. Upload reports even when a check fails. Do not publish Pages from a pull request. |
-| Push to `main` | Same gates, bounded 10-VU load profile, then `publish-report` after a green gate | Recheck the merged source and publish the UI HTML report for this successful main run. |
-| `workflow_dispatch` | Same gates and bounded load profile; no Pages deployment | Support a deliberate full run without publishing a manual experiment. |
+| Pull request to `main` | API Playwright, UI Playwright, k6 smoke, passive ZAP, quality gate | Exercise each merge gate, retain artifacts on failures, and block on any result that is not success. |
+| Push to `main` | Same checks plus bounded load profile, then Pages publish after green gate | Recheck merged code and publish the UI report only from main. |
+| Manual dispatch | Same checks and bounded load profile; no Pages publish | Support a deliberate full check without deploying the report. |
 
-Each test job installs from the lockfile with `npm ci`, then starts the local app. API and browser checks run on separate GitHub-hosted runners. Performance and security jobs start their own app copy because runners do not share processes or files. Failed-job reports are uploaded before the final gate evaluates results. The jobs run independently to keep feedback time bounded; `quality-gate` always runs after them and fails if any required result is not `success` (including a skipped or cancelled job). The independent jobs also make each gate's failure visible on its own (a deliberate UI/API failure, a k6 threshold breach, or a ZAP FAIL rule) rather than hiding it behind a serial dependency.
+Each job starts its own local app because GitHub-hosted jobs do not share processes. Jobs run in parallel for shorter feedback. `quality-gate` uses `always()` and fails on failure, cancellation, or skip. Only the Pages deployment job has `pages: write` and `id-token: write`; workflow default is `contents: read`.
 
-**Pull-request duration (measured):** PR #1 (ZAP workspace fix, same four gate jobs) completed in ~2m 25s wall-clock from run creation to all jobs finished (run https://github.com/EngAhmedMohamedA/food-dash-shopgate-pipeline/actions/runs/46670202779, created 23:06:06Z, updated 23:08:31Z). The parallel layout keeps PR feedback close to the slowest single job instead of the sum of all jobs.
+## Checks and boundaries
 
-## Gates and thresholds
+| Gate | Pass condition | Boundary |
+|---|---|---|
+| API/UI | Playwright tests pass on the API and Chromium UI projects | Focused practice-store coverage, not production or cross-browser proof |
+| k6 | 2 VUs for 30 seconds; failed request rate <1%, checks >99%, overall p95 <500 ms and p99 <1000 ms; tagged endpoint p95 <500 ms | Read-only `/api/health` and `/api/products` on a shared runner |
+| ZAP | Passive baseline: exit 0 passes; exit 2 passes only with warnings triaged; exit 1 and 3 fail | Responses seen by baseline scan only; this is not a penetration test |
+| Quality gate | API, UI, perf, and ZAP each finish `success` | Aggregates job status and runs no extra test |
 
-| Gate | Check | Pass condition | Known limit |
-|---|---|---|---|
-| API | Playwright API project | Catalog, coupon, order totals, shipping boundary and invalid input behave as specified | In-memory practice API only; no database or payment provider |
-| UI | Playwright Chromium project | Menu, basket, shipping, coupon and demo checkout flow pass | One browser project and focused smoke coverage |
-| Performance | k6 smoke: 2 VUs for 30 seconds | `http_req_failed rate<0.01`, `checks rate>0.99`, global p95 < 500 ms, global p99 < 1000 ms, and tagged p95 < 500 ms for each read-only endpoint | A small shared GitHub runner is not a production capacity measurement |
-| Security | OWASP ZAP passive baseline | No rule configured as `FAIL` fires; exit 0 passes, exit 2 (WARN only) passes with triage, exit 1 or 3 fails | Passive coverage sees only reachable pages and does not prove security |
-| Merge | `quality-gate` | API, UI, k6 and ZAP jobs all finish `success` | Reports the four job results; it does not run extra tests |
+The separate `perf/load.js` profile is bounded to 10 VUs for one minute and runs only on push to main or manual dispatch. It is not the PR smoke gate.
 
-The separate `perf/load.js` profile uses at most 10 VUs for one minute and runs only on a push to `main` or manual dispatch. It uses the same agreed thresholds; a threshold is changed only with a written reason and recorded measurements.
+## Credentials
 
-## Secrets and least privilege
+`DEMO_TOKEN` is a disposable credential for synthetic-order cleanup. It is mapped only to the API/UI test steps. The workflow preflight and Playwright `beforeAll` both fail with `Required environment variable DEMO_TOKEN is not set.` when it is absent. `.env.example` contains a fake local-only value; `.env` is ignored. Do not put a real token in source, artifacts, screenshots, or explanations.
 
-`DEMO_TOKEN` is a disposable cleanup credential for synthetic orders. It is read through `requireEnv` in tests and the server checks it only for deleting a test order. The GitHub secret is mapped only to the Playwright test steps that need cleanup. Secret values never belong in source, reports, screenshots or logs. `.env` is ignored; `.env.example` lists variable names and safe local defaults.
+## ZAP exit decisions
 
-**Missing-secret behavior (recorded):** when `DEMO_TOKEN` is not available, the protected cleanup test is skipped (`test.skip(!process.env.DEMO_TOKEN, ...)` in `tests/api/shop.spec.ts` and the UI cleanup hook returns early). The test run still passes because the cleanup is for synthetic in-memory orders that disappear when the app process stops; the gate fails only on real test failures, not on a missing disposable cleanup token. A local verification run with `DEMO_TOKEN` unset produced: `1 skipped` (cleanup-protected check) and the remaining API tests passed.
+`zap/baseline.conf` marks rule 10021 as `FAIL`. ZAP exit 0 passes; exit 2 (warnings only) is allowed only after each warning is captured and triaged; exit 1 means a FAIL rule fired and fails the job; exit 3 means the scan did not complete and fails the job. An incomplete scan is never recorded as a pass.
 
-The workflow has `contents: read` globally. Only the Pages deployment job receives `pages: write` and `id-token: write`, with a `github-pages` environment. Pages is enabled through GitHub Actions. The deployment job runs only on a successful push to `main`.
+## Evidence status (checked 2026-12-27)
 
-## ZAP WARN decision
+The repository has an actual successful main run at [47792684765](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792684765). Seeded-fault PRs #1–#3 and observed job results are listed in `evidence/README.md`. PR #2 has a red run and a green repair run. PR #1 and PR #3 do not yet have green repair runs; they remain open. This plan does not claim those demonstrations complete.
 
-The workflow and local command pass `--autooff` so the baseline CLI's documented exit values drive the gate: 0 means no FAIL/WARN, 2 means WARN-only, 1 means a rule marked `FAIL` fired, and 3 means the scan did not complete. Exit code 2 is allowed only when every actual alert is recorded with its plugin ID, risk, reproduction evidence, decision and follow-up in `zap-triage.md`. Codes 1 and 3 fail the job. No exit code is treated as success without reading the report.
+The current branch-protection state and screenshot were not available for independent confirmation. Settings should require a PR, up-to-date branch, and `quality-gate` check with bypass disabled. Required approvals can be omitted for a solo maintainer. Do not mark this configuration evidenced until the settings screenshot is saved.
 
-## Hosted verification and remaining evidence
-
-The repository is public and its `main` branch has an active ruleset requiring a pull request, the `quality-gate` check and an up-to-date branch, with no bypass. This is a solo-developer repository, so required approvals are not configured (a self-approval rule would block the only maintainer); the merge gate is enforced by the required `quality-gate` status check and up-to-date branch requirement. Main run #7 passed API, UI, k6, ZAP and the quality gate, then published the report artifact. The Pages report URL https://engahmedmohameda.github.io/food-dash-shopgate-pipeline/ was verified to return HTTP 200 after the report-root fix.
-
-The assignment's three seeded-fault PR demonstrations are recorded in this repository's PR history (see `evidence/README.md`): a UI/API regression PR, an impossible k6 threshold PR (exit code 99), and a ZAP FAIL-rule PR (exit code 1). Each shows a blocked required gate and a fixed green result before/without merge.
+The older run IDs 46666594633, 46669572230, 46670202779, 46670584326 and 46670812409 are not present under the current public repository’s Actions API. Any prior notes that cite them should be treated as unmatched historical notes, not evidence for this repository.

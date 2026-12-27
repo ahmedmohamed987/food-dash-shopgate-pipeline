@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { requireEnv } from '../support/env';
 
+test.beforeAll(() => {
+  requireEnv('DEMO_TOKEN');
+});
+
 let createdOrderId: number | undefined;
 
 test.afterEach(async ({ request }) => {
