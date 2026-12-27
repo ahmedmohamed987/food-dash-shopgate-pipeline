@@ -1,14 +1,28 @@
-﻿# ZAP alert triage
+# ZAP alert triage
 
-Scope: the FoodDash app started by this project on the local machine or its GitHub runner. Scan mode: ZAP baseline passive scan only. The final local baseline on 2026-12-01 reported 67 PASS, 0 FAIL, 0 WARN and exit code 0. CI run #7 (main, green) ran the same passive baseline against http://host.docker.internal:3000 and exited 0; its `zap-reports` artifact contains `zap/baseline.html` and `zap/baseline.json` for the authoritative CI evidence.
+Scope: the FoodDash app started by this project on the local machine or its GitHub runner. Scan mode is the passive ZAP baseline only. The configured gate allows exit 0, allows exit 2 only after warning triage, and fails on exit 1 or 3.
 
-| Plugin ID | Alert and risk | Evidence reproduced | Decision | Reason and next action | Run/date |
-|---|---|---|---|---|---|
-| 10021 | X-Content-Type-Options Header Missing - Low | Temporarily removed the response header; `curl -I http://127.0.0.1:3307/api/health` confirmed `X-Content-Type-Options` was absent. ZAP baseline reported the rule (5 instances) and, when configured as FAIL, exited 1. After restoring the header, `curl -I` showed `X-Content-Type-Options: nosniff` and ZAP exited 0 with 0 WARN/FAIL. | True positive, fixed | Restored `X-Content-Type-Options: nosniff` in `app/server.js`. The rule remains `FAIL` in `zap/baseline.conf` to block regressions. | Local seeded run 2026-12-01; CI green main run #7 (2026-12-06, exit 0) |
-| 10055 | CSP: Failure to Define Directive with No Fallback - Medium | Early local baseline flagged the missing `sitemap.xml` response lacking directives with no fallback. After adding a valid local `sitemap.xml` and explicit CSP directives, `curl -I http://127.0.0.1:3307/sitemap.xml` returned 200 with the app CSP and ZAP reported PASS for rule 10055 (0 WARN). | Fixed | Kept explicit `base-uri`, `form-action`, `frame-src`, `frame-ancestors` in CSP and serve a valid sitemap. Recheck if routes/responses change. | Local baseline 2026-12-01; CI run #7 |
-| 10063 | Permissions Policy Header Not Set - Low | Early local baseline reported the header absent. After fix, `curl -I http://127.0.0.1:3307/` returned `Permissions-Policy: camera=(), microphone=(), geolocation=()` and ZAP reported PASS. | Fixed | Keep unused browser capabilities disabled for this demo page. Recheck if a feature needs one. | Local baseline 2026-12-01; CI run #7 |
-| 90004 | Insufficient Site Isolation Against Spectre Vulnerability (COEP/COOP/CORP) - Low | Early local baseline reported missing COEP/COOP/CORP. After fix, `curl -I http://127.0.0.1:3307/` returned `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`; ZAP reported PASS. | Fixed | Page uses same-origin assets and no third-party embeds. Reassess before adding cross-origin resources. | Local baseline 2026-12-01; CI run #7 |
-| 10049 | Non-Storable / Storable and Cacheable Content - Informational | Early local baseline showed informational cache findings on public static assets when `Cache-Control: no-store` was applied globally. After change, `curl -I http://127.0.0.1:3307/api/health` shows `Cache-Control: no-store` while static assets are cacheable; final local ZAP had no WARN. | Informational, adjusted | Public static files contain no user/payment data and may be cached. `no-store` is limited to `/api/` responses (see `app/server.js`). | Local baseline 2026-12-01; CI run #7 |
-| 10109 | Modern Web Application - Informational | Baseline identified the page as a modern web app; no vulnerability evidence, no sensitive route exposed. | Informational, accepted | Passive spider reaches the local static page and assets; a client-side spider is unnecessary for this small practice app. Reassess if client-only routes are added. | Local baseline 2026-12-01; CI run #7 |
+## Evidence status
 
-No alert was ignored. Exit code 2 (WARN only) is not used to hide a finding: every warning must be added here with reproduction and disposition before it can pass the gate. The CI workflow uses the baseline command's standard exit semantics; 0 passes, 1 (FAIL) and 3 (scan error) fail, and 2 passes only after warning triage.
+An earlier local note in this repository recorded 67 PASS, 0 FAIL, 0 WARN and exit code 0 on 2026-12-01. It also described temporary removal of `X-Content-Type-Options`, `curl -I` checks, and a local seeded ZAP exit 1. The raw curl output and ZAP report were not retained here, so those statements are historical notes, not attached evidence.
+
+The earlier notes also linked run 46670812409 as CI ZAP proof. That run ID is not present under the current public repository’s Actions API. Current PR #3 run 47791969966 has a failed `security-zap` job; repair run 47792379630 also has `security-zap` failed. The exact alert/output needs inspection from the Actions job artifact before the ZAP demonstration can be called fixed.
+
+| Plugin ID | Alert | Previous project note | Current evidence needed |
+|---|---|---|---|
+| 10021 | X-Content-Type-Options Header Missing (Low) | Previously recorded as a true positive when the header was removed, with the local `curl -I` output and ZAP report described but not saved. The rule remains configured as `FAIL`. | Save response-header output and the seeded red ZAP report; then save a green report after restoring `nosniff`. |
+| 10055 | CSP: Failure to Define Directive with No Fallback | Previous local note says explicit CSP directives and a valid local sitemap removed the alert. | Retain a current ZAP report showing the result. |
+| 10063 | Permissions Policy Header Not Set | Previous local note says the app now sets a restrictive Permissions-Policy. | Retain current curl headers and ZAP report. |
+| 90004 | Insufficient Site Isolation Against Spectre (COEP/COOP/CORP) | Previous local note says same-origin isolation headers were added. | Retain current curl headers and ZAP report. |
+| 10049 | Non-Storable / Storable and Cacheable Content (Informational) | Previous note says `no-store` is limited to API responses while public assets remain cacheable. | Recheck current API and static responses if the alert returns. |
+| 10109 | Modern Web Application (Informational) | Previous note accepted this as informational for the static practice page. | Reassess if routes or embedded content change. |
+
+## Commands to retain evidence
+
+With the local FoodDash app running on the configured port, capture headers:
+
+```powershell
+curl.exe -sS -D evidence\curl-headers.txt -o NUL http://127.0.0.1:3307/api/health
+```
+
+Run the authorized passive baseline using the Windows/macOS/Linux commands in `README.md`. Save `zap/baseline.html` and `zap/baseline.json` as the CI artifact. For each alert record its plugin ID, risk, evidence from the report, disposition, action, and run URL. Never describe a job-level failure as a specific alert until the report or log shows it.

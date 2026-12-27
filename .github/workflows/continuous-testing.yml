@@ -1,4 +1,4 @@
-﻿name: FoodDash Continuous Testing
+name: FoodDash Continuous Testing
 
 on:
   pull_request:
@@ -24,6 +24,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check required cleanup token
+        shell: bash
+        env:
+          DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
+        run: |
+          if [[ -z "$DEMO_TOKEN" ]]; then
+            echo "::error::Required environment variable DEMO_TOKEN is not set. Configure the repository Actions secret."
+            exit 1
+          fi
       - name: Run API tests
         run: npm run test:api
         env:
@@ -55,6 +64,15 @@ jobs:
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Check required cleanup token
+        shell: bash
+        env:
+          DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
+        run: |
+          if [[ -z "$DEMO_TOKEN" ]]; then
+            echo "::error::Required environment variable DEMO_TOKEN is not set. Configure the repository Actions secret."
+            exit 1
+          fi
       - name: Run browser regression tests
         run: npm run test:ui
         env:
@@ -142,8 +160,12 @@ jobs:
           done
           cat app.log
           exit 1
+      - name: Capture local response headers for ZAP evidence
+        run: |
+          curl --fail --silent --show-error -D zap/response-headers.txt -o /dev/null http://127.0.0.1:3000/api/health
+          cat zap/response-headers.txt
       - name: Prepare report directory
-        run: chmod a+w . zap
+        run: chmod a+w zap
       - name: Run the authorized passive baseline scan
         shell: bash
         run: |
@@ -179,6 +201,7 @@ jobs:
           path: |
             zap/baseline.html
             zap/baseline.json
+            zap/response-headers.txt
             app.log
           # 14 days keeps evidence for grading/review without retaining it indefinitely.
           retention-days: 14

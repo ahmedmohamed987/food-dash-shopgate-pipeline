@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { requireEnv } from '../support/env';
 
+test.beforeAll(() => {
+  requireEnv('DEMO_TOKEN');
+});
+
 let createdOrderId: number | undefined;
 
 test.afterEach(async ({ request }) => {
-  if (!createdOrderId || !process.env.DEMO_TOKEN) return;
+  if (!createdOrderId) return;
   await request.delete(`/api/orders/${createdOrderId}`, {
     headers: { 'x-demo-token': requireEnv('DEMO_TOKEN') },
   });
