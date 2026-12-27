@@ -1,33 +1,39 @@
-﻿# FoodDash CI Quality Pipeline
+# FoodDash CI Quality Pipeline
 
-This repository adapts the FoodDash Mini Checkout practice page into a small, local e-shop test target. GitHub Actions runs Playwright API and UI checks, a k6 performance smoke test and an authorized OWASP ZAP passive baseline scan. `quality-gate` is the single required merge check. The app uses fictional products, coupons and demo orders; it does not process payments or persist orders.
+This repository contains the FoodDash Mini Checkout practice store and a GitHub Actions pipeline for its Playwright API/UI checks, k6 smoke test, and passive OWASP ZAP baseline scan. Orders are synthetic, stored in memory, and never charged.
 
-**Scope note:** the supplied course ZIP contains a booking app rather than the required e-shop. FoodDash is therefore a disclosed practice substitute, not the original ShopGate store. It is an in-memory demo without a database or real payment processing.
+The course ZIP attached to the assignment is the MergeGuard booking application, not an e-shop. The assignment says to test only an e-shop you own. FoodDash is the project’s own synthetic store target; the booking app is not substituted as the scan target.
 
 [![Build FoodDash CI quality pipeline](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml/badge.svg?branch=main)](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/workflows/continuous-testing.yml)
 
-- Latest successful main run: [run #7](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670812409)
-- Published Playwright UI report: [GitHub Pages report](https://ahmedmohamed987.github.io/food-dash-shopgate-pipeline/) (verified HTTP 200)
-- ZAP workspace-fix PR (implementation PR, not a seeded-fault demo): [PR #1](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/pull/1)
+- Public repository: https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline
+- Successful main run checked during this remediation: [run 47792684765](https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/47792684765)
+- Published Playwright report: https://ahmedmohamed987.github.io/food-dash-shopgate-pipeline/
 
 ## Pipeline jobs
 
-| Job | Purpose | Gate |
-|---|---|---|
-| `api-tests` | Playwright API and order validation | API gate |
-| `ui-tests` | Chromium checkout smoke coverage | UI gate |
-| `perf-smoke` | k6: 2 VUs / 30 sec on two read-only endpoints; 10 VUs / 1 min profile only on `main` or manual dispatch | Performance gate |
-| `security-zap` | Passive ZAP baseline against the local app | Security gate |
-| `quality-gate` | Requires every test job to finish successfully | Required merge check |
-| `publish-report` | Publishes the UI Playwright report from a successful push to `main` | Report deployment |
+| Job | Purpose |
+|---|---|
+| `api-tests` | Playwright API and order validation |
+| `ui-tests` | Chromium checkout regression checks |
+| `perf-smoke` | k6, 2 VUs for 30 seconds on read-only endpoints |
+| `security-zap` | Passive ZAP baseline against the local app |
+| `quality-gate` | Fails unless all four checks succeed |
+| `publish-report` | Publishes the UI report on a successful push to `main` |
 
-The workflow runs for pull requests into `main`, pushes to `main`, and manual dispatch. Pull requests never deploy to Pages.
+The workflow runs on pull requests to `main`, pushes to `main`, and manual dispatch. The app has no database; its catalog and demo orders live in process memory. The pipeline uses only synthetic values and the disposable `DEMO_TOKEN` secret for cleanup checks.
+
+## Evidence status
+
+The seeded-fault PRs exist. PR #2 has a red run for the impossible k6 threshold followed by a green run after restoring the threshold. PR #1 and PR #3 have red gate runs, but the most recent recorded repair runs remain red. They are not complete demonstrations until each repaired PR has a green `quality-gate` run.
+
+See [evidence/README.md](evidence/README.md) for run URLs and what still needs capture. Branch protection screenshot, three unchanged-commit reruns, a CI missing-secret run, and the test.only/trace walkthrough also remain outstanding evidence.
 
 ## Local setup
 
-Requirements: Git, Node.js 22 or newer, npm, Docker Desktop (for k6 and ZAP), and Playwright's Chromium browser for UI checks.
+Requirements: Git, Node.js 22+, npm, Docker Desktop (for k6/ZAP), and Playwright Chromium.
 
-### Windows (PowerShell)
+### Windows PowerShell
 
 ```powershell
 Copy-Item .env.example .env
@@ -35,10 +41,9 @@ npm ci
 npx playwright install chromium
 npm run test:api
 npm run test:ui
-npm run test
 ```
 
-### macOS / Linux (Bash)
+### macOS/Linux
 
 ```bash
 cp .env.example .env
@@ -46,63 +51,39 @@ npm ci
 npx playwright install chromium
 npm run test:api
 npm run test:ui
-npm run test
 ```
 
-The app default port is `3000` (from `app/server.js`). `.env.example` sets `PORT=3307` for local runs; the commands below use `3307` to match `.env.example`. If you run without `.env`, use `http://host.docker.internal:3000`.
+`.env.example` contains only a disposable local demo token. Never use or commit a real credential. If `DEMO_TOKEN` is unset, the CI preflight and Playwright `beforeAll` fail with a clear missing-variable error. The workflow secret is passed only to test steps that need it.
 
-Use only a disposable local `DEMO_TOKEN` value. `.env` is git-ignored. `requireEnv` names a missing variable without printing its value. The API stores demo orders in memory, so no database service is used; its state resets when the process ends.
+## Run performance and security checks locally
 
-**Missing-secret behavior:** when `DEMO_TOKEN` is not set, the protected cleanup test is skipped (it only deletes synthetic in-memory orders). The rest of the suite still runs and the gate fails only on real failures. Local verification (2026-12-07, Windows): running API tests with `DEMO_TOKEN` unset produced `1 skipped, 6 passed` and exit code 0.
-
-## Performance and security runs
-
-Start the local app in one terminal with `npm run start`. In another terminal, run k6:
-
-```bash
-# Bash (macOS/Linux) - uses PORT from .env.example (3307)
-cat perf/smoke.js | docker run --rm -i --add-host=host.docker.internal:host-gateway -e BASE_URL=http://host.docker.internal:3307 grafana/k6:0.49.0 run -
-```
+Start the app in one terminal with `npm run start`. The examples use port 3307 from `.env.example`.
 
 ```powershell
-# Windows PowerShell - uses PORT from .env.example (3307)
 Get-Content perf/smoke.js | docker run --rm -i --add-host=host.docker.internal:host-gateway -e BASE_URL=http://host.docker.internal:3307 grafana/k6:0.49.0 run -
 ```
 
-Run the authorized passive ZAP baseline scan. `--autooff` keeps the baseline CLI exit values consistent with the project gate decisions:
-
 ```bash
-# Bash (macOS/Linux)
-docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c zap/baseline.conf -r zap/baseline.html -J zap/baseline.json --autooff
+cat perf/smoke.js | docker run --rm -i --add-host=host.docker.internal:host-gateway -e BASE_URL=http://host.docker.internal:3307 grafana/k6:0.49.0 run -
 ```
+
+For the authorized passive ZAP scan, run from the repository root:
 
 ```powershell
-# Windows PowerShell
-docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c zap/baseline.conf -r zap/baseline.html -J zap/baseline.json --autooff
+docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}/zap:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c baseline.conf -r baseline.html -J baseline.json --autooff
 ```
 
-Only scan and load-test this locally started app or its GitHub runner instance. The k6 script calls only `/api/health` and `/api/products`. The ZAP report is an artifact; inspect and triage it before making any claim about findings.
+```bash
+docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}/zap:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c baseline.conf -r baseline.html -J baseline.json --autooff
+```
 
-## GitHub configuration
+Use these commands only against the local app or its own GitHub runner copy. Keep ZAP reports as evidence and review them before claiming a scan passed.
+## Pipeline and triage notes
 
-A repository Actions secret named `DEMO_TOKEN` is used only for cleanup of synthetic orders. GitHub Pages uses the GitHub Actions source. `main` requires a pull request, the `quality-gate` check, and an up-to-date branch; bypass is disabled. This is a solo-developer repo, so required approvals are not configured (self-approval would block the only maintainer); the merge gate is the required `quality-gate` status check. Only the Pages job receives deployment permissions.
-
-## Project notes and evidence
-
-- Plan and scope: `docs/pipeline-plan.md`
-- Actual failed-run diagnosis: `docs/ci-triage-log.md`
-- ZAP alert evidence: `zap-triage.md`
-- Repeat-each stability result: `FLAKY_TESTS.md`
-- Verified assistant-supported decisions: `docs/ci-ai-log.md`
-- Screenshots and links from real runs: `evidence/`
-
-## Seeded-fault proof (gate demonstrations)
-
-Each demonstration is a real PR with a deliberate fault, a blocked `quality-gate`/required check, then a fix:
-
-- UI/API regression: PR (see evidence/README.md) — red `ui-tests`/`quality-gate`, fixed by revert.
-- k6 impossible threshold (exit 99): PR (see evidence/README.md) — red `perf-smoke`/`quality-gate`, fixed by restoring threshold.
-- ZAP FAIL rule (exit 1): PR (see evidence/README.md) — red `security-zap`/`quality-gate`, fixed by restoring rule.
-
-See `evidence/README.md` for the exact PR/run links and screenshots.
-
+- [Pipeline plan](docs/pipeline-plan.md)
+- [CI failure triage](docs/ci-triage-log.md)
+- [AI assistance log](docs/ci-ai-log.md)
+- [Seeded-fault and run evidence](evidence/README.md)
+- [Flakiness policy](FLAKY_TESTS.md)
+- [ZAP alert triage](zap-triage.md)
+- [Failure investigation playbook](docs/ci-failure-playbook.md)

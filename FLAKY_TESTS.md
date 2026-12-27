@@ -1,28 +1,24 @@
-﻿# Flaky-test policy
+# Flaky-test policy
 
 ## Policy
 
-- Keep tests deterministic and use synthetic data.
-- Do not increase retries to hide a failure. CI retries once only to preserve a trace from the first retry; a failed retry still fails its job and the quality gate.
-- A test is quarantined only after a reproduced intermittent failure is recorded with a tracking issue, owner, reason and removal date. Quarantined tests are marked with a dedicated tag (e.g. `@quarantine`) so they can be run/filtered explicitly; they are never deleted and never silently disappear from evidence.
-- Rerun an unchanged pull request three times and run the smoke set with `--repeat-each=10`; record the actual URLs, counts and failure rate below.
+- Keep checks deterministic and use synthetic data only.
+- Do not increase retries to hide a failure. CI retries once to preserve trace evidence; a failed retry still fails the job and quality gate.
+- Quarantine a test only after reproducing an intermittent failure and recording an issue, owner, reason, and removal date. Mark it with a dedicated tag; never silently remove it from evidence.
+- For a reliability claim, rerun the same unchanged PR head three times. Record each run URL and head SHA. Do not combine runs from different commits, PRs, or main.
 
-## Repeat-each evidence
+## Existing repeat-each note
 
-- Command: `npx playwright test --project=ui --repeat-each=10`
-- Run URL / local date: Local Windows run, 2026-12-01 (not a GitHub Actions run)
-- Cases executed: 5 UI tests x 10 repeats = 50
-- Failures: 0
-- Failure rate: 0%
-- Result and follow-up: All 50 passed locally. Three unchanged pull-request reruns: see the seeded-fault PRs in `evidence/README.md` (each PR was pushed/updated and re-run on CI; runs are linked). No intermittent failures observed.
+A fresh Windows run on 2026-12-27 completed `npx playwright test --project=ui --repeat-each=10`: 50 passed, zero failures, 28.8 seconds. The console output is retained at `evidence/local-repeat-each.log`. This is local repetition evidence, separate from the three same-commit GitHub reruns still required below.
 
-## Three unchanged-rerun check (CI)
+## Three unchanged-commit CI reruns
 
-| PR / run | Result | Notes |
-|---|---|---|
-| PR #1 (ZAP fix) run https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670202779 | success | unchanged code rerun on PR |
-| PR #1 rerun (same commit) https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670584326 | success | unchanged rerun after merge context |
-| main run #7 https://github.com/ahmedmohamed987/food-dash-shopgate-pipeline/actions/runs/46670812409 | success | post-merge confirmation |
+**Status: not completed.** The earlier table mixed different commits and a main run, which does not prove three unchanged reruns. The available seeded-fault run history also spans changing head SHAs.
 
-No flaky failures reproduced across these reruns.
+| Attempt | PR | Head SHA | Run URL | Result |
+|---|---|---|---|---|
+| 1 | Pending | Pending | Pending | Pending |
+| 2 | Pending | Pending | Pending | Pending |
+| 3 | Pending | Pending | Pending | Pending |
 
+Fill this only after capturing three runs for the exact same PR head SHA.

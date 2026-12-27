@@ -14,3 +14,4 @@ zap.yaml
 
 # Local scanner output
 zap.out
+zap/response-headers.txt

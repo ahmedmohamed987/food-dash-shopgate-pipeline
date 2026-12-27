@@ -1,6 +1,10 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { requireEnv } from '../support/env';
 
+test.beforeAll(() => {
+  requireEnv('DEMO_TOKEN');
+});
+
 const createdOrderIds: number[] = [];
 
 async function createOrder(request: APIRequestContext, items = [{ productId: 'burger', quantity: 1 }]) {
@@ -12,13 +16,9 @@ async function createOrder(request: APIRequestContext, items = [{ productId: 'bu
 }
 
 test.afterEach(async ({ request }) => {
-  const token = process.env.DEMO_TOKEN;
-  if (!token) {
-    createdOrderIds.length = 0;
-    return;
-  }
+  const token = requireEnv('DEMO_TOKEN');
   for (const id of createdOrderIds.splice(0)) {
-    await request.delete(`/api/orders/${id}`, { headers: { 'x-demo-token': requireEnv('DEMO_TOKEN') } });
+    await request.delete(`/api/orders/${id}`, { headers: { 'x-demo-token': token } });
   }
 });
 
@@ -64,7 +64,6 @@ test('validates the synthetic SAVE10 coupon and rejects an unknown coupon', asyn
 });
 
 test('cleanup endpoint rejects requests without the token', async ({ request }) => {
-  test.skip(!process.env.DEMO_TOKEN, 'DEMO_TOKEN is unavailable, so the protected cleanup check is skipped.');
   const order = await createOrder(request);
   const response = await request.delete(`/api/orders/${order.id}`);
   expect(response.status()).toBe(401);
