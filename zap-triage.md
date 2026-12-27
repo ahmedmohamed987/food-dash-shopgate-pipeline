@@ -4,18 +4,18 @@ Scope: the FoodDash app started by this project on the local machine or its GitH
 
 ## Evidence status
 
-An earlier local note in this repository recorded 67 PASS, 0 FAIL, 0 WARN and exit code 0 on 2026-12-01. It also described temporary removal of `X-Content-Type-Options`, `curl -I` checks, and a local seeded ZAP exit 1. The raw curl output and ZAP report were not retained here, so those statements are historical notes, not attached evidence.
+A fresh local baseline on 2026-12-27 completed with exit code 0: 67 PASS, 0 FAIL, and 0 WARN. The report is saved as `evidence/zap-local-baseline.html` and `evidence/zap-local-baseline.json`. The actual response headers from `/api/health` are saved as `evidence/curl-headers-local.txt`; they show `X-Content-Type-Options: nosniff` and the configured CSP, permissions, isolation, and cache headers.
 
-The earlier notes also linked run 46670812409 as CI ZAP proof. That run ID is not present under the current public repository’s Actions API. Current PR #3 run 47791969966 has a failed `security-zap` job; repair run 47792379630 also has `security-zap` failed. The exact alert/output needs inspection from the Actions job artifact before the ZAP demonstration can be called fixed.
+The earlier notes linked run 46670812409 as CI ZAP proof, but that ID is not present under the current public repository’s Actions API. PR #3 run 47791969966 failed `security-zap`; repair run 47792379630 also failed because its intermediate config still marked rule 10036 as FAIL. The latest repair commit restored the original 10021 rule and removes the BOM. A new run is still needed to prove that current commit green.
 
-| Plugin ID | Alert | Previous project note | Current evidence needed |
+| Plugin ID | Alert | Current local result | Remaining CI evidence |
 |---|---|---|---|
-| 10021 | X-Content-Type-Options Header Missing (Low) | Previously recorded as a true positive when the header was removed, with the local `curl -I` output and ZAP report described but not saved. The rule remains configured as `FAIL`. | Save response-header output and the seeded red ZAP report; then save a green report after restoring `nosniff`. |
-| 10055 | CSP: Failure to Define Directive with No Fallback | Previous local note says explicit CSP directives and a valid local sitemap removed the alert. | Retain a current ZAP report showing the result. |
-| 10063 | Permissions Policy Header Not Set | Previous local note says the app now sets a restrictive Permissions-Policy. | Retain current curl headers and ZAP report. |
-| 90004 | Insufficient Site Isolation Against Spectre (COEP/COOP/CORP) | Previous local note says same-origin isolation headers were added. | Retain current curl headers and ZAP report. |
-| 10049 | Non-Storable / Storable and Cacheable Content (Informational) | Previous note says `no-store` is limited to API responses while public assets remain cacheable. | Recheck current API and static responses if the alert returns. |
-| 10109 | Modern Web Application (Informational) | Previous note accepted this as informational for the static practice page. | Reassess if routes or embedded content change. |
+| 10021 | X-Content-Type-Options Header Missing (Low) | Current baseline passes. Saved headers show `X-Content-Type-Options: nosniff`; rule remains `FAIL`. | Retain the seeded-red CI report and a green repair CI report. |
+| 10055 | CSP: Failure to Define Directive with No Fallback | Current local baseline passes. The saved report shows no alert. | Recheck if routes or responses change. |
+| 10063 | Permissions Policy Header Not Set | Current local baseline passes. Saved headers show restrictive permissions. | Recheck if browser features change. |
+| 90004 | Insufficient Site Isolation Against Spectre (COEP/COOP/CORP) | Current local baseline passes. Saved headers show COEP, COOP, and CORP. | Recheck before adding cross-origin resources. |
+| 10049 | Non-Storable / Storable and Cacheable Content (Informational) | Current local baseline passes; API response uses `no-store`. | Recheck if cache policy changes. |
+| 10109 | Modern Web Application (Informational) | Current local baseline passes. | Reassess if routes or embedded content change. |
 
 ## Commands to retain evidence
 

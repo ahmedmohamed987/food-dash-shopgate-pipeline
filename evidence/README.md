@@ -20,7 +20,7 @@ The latest inspected PR heads are #1 `6739b3d`, #2 `017f482`, and #3 `80d9eb8`. 
 
 ## Local verification already done
 
-Local Playwright and typecheck results, missing-secret failure, 	est.only rejection, and a red retry trace are recorded in [local-verification.md](local-verification.md). They are clearly marked as local results.
+Local Playwright/typecheck, missing-secret and `test.only` results, retry trace diagnosis, k6 smoke result, and ZAP baseline are recorded in [local-verification.md](local-verification.md). Local curl headers, repeat-each output, and ZAP reports are saved beside it. These are clearly marked as local results.
 
 ## Other evidence still to capture
 

@@ -172,12 +172,12 @@ jobs:
           # Use the documented baseline CLI exit codes for the ZAP gate decision.
           set +e
           docker run --rm -t --add-host=host.docker.internal:host-gateway \
-            -v "$PWD:/zap/wrk:rw" -w /zap/wrk \
+            -v "$PWD/zap:/zap/wrk:rw" -w /zap/wrk \
             ghcr.io/zaproxy/zaproxy:stable \
             bash -c '
               set +e
               zap-baseline.py -t http://host.docker.internal:3000 \
-                -c zap/baseline.conf -r zap/baseline.html -J zap/baseline.json --autooff -d
+                -c baseline.conf -r baseline.html -J baseline.json --autooff -d
               zap_exit=$?
               echo "ZAP daemon output (last 120 lines):"
               tail -n 120 /zap/wrk/zap.out || true

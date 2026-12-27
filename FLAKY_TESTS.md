@@ -9,7 +9,7 @@
 
 ## Existing repeat-each note
 
-The earlier hand-in recorded `npx playwright test --project=ui --repeat-each=10` as 50 cases and zero failures from a local Windows run on 2026-12-01. The console output is not kept in this repository, so treat this as a prior local note rather than attached evidence.
+A fresh Windows run on 2026-12-27 completed `npx playwright test --project=ui --repeat-each=10`: 50 passed, zero failures, 28.8 seconds. The console output is retained at `evidence/local-repeat-each.log`. This is local repetition evidence, separate from the three same-commit GitHub reruns still required below.
 
 ## Three unchanged-commit CI reruns
 

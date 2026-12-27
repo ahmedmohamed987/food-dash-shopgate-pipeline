@@ -70,11 +70,11 @@ cat perf/smoke.js | docker run --rm -i --add-host=host.docker.internal:host-gate
 For the authorized passive ZAP scan, run from the repository root:
 
 ```powershell
-docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c zap/baseline.conf -r zap/baseline.html -J zap/baseline.json --autooff
+docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}/zap:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c baseline.conf -r baseline.html -J baseline.json --autooff
 ```
 
 ```bash
-docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c zap/baseline.conf -r zap/baseline.html -J zap/baseline.json --autooff
+docker run --rm --add-host=host.docker.internal:host-gateway -v "${PWD}/zap:/zap/wrk:rw" -w /zap/wrk ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3307 -c baseline.conf -r baseline.html -J baseline.json --autooff
 ```
 
 Use these commands only against the local app or its own GitHub runner copy. Keep ZAP reports as evidence and review them before claiming a scan passed.
