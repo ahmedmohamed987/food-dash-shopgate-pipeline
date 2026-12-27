@@ -18,7 +18,7 @@ test.afterEach(async ({ request }) => {
 test('shows the live menu and starts with an empty basket', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'FoodDash' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Today’s menu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today\u2019s menu' })).toBeVisible();
   await expect(page.getByTestId('add-burger')).toBeVisible();
   await expect(page.getByText('Your basket is empty.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Place demo order' })).toBeDisabled();
@@ -59,7 +59,9 @@ test('places a demo order and confirms that no payment was made', async ({ page 
   await page.getByRole('button', { name: 'Place demo order' }).click();
   const response = await orderResponse;
   expect(response.status()).toBe(201);
-  createdOrderId = (await response.json()).id;
+  const order = await response.json();
+  createdOrderId = order.id;
+  expect(order).toMatchObject({ subtotal: 120, discount: 0, deliveryFee: 25, total: 145, paymentMode: 'demo' });
   await expect(page.getByRole('status').filter({ hasText: 'No payment was made' })).toBeVisible();
   await expect(page.locator('#cart-count')).toHaveText('0');
 });
