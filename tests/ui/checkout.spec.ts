@@ -4,8 +4,8 @@ import { requireEnv } from '../support/env';
 let createdOrderId: number | undefined;
 
 test.afterEach(async ({ request }) => {
-  if (!createdOrderId || !process.env.DEMO_TOKEN) return;
-  await request.delete(/api/orders/, {
+  if (!createdOrderId) return;
+  await request.delete(`/api/orders/${createdOrderId}`, {
     headers: { 'x-demo-token': requireEnv('DEMO_TOKEN') },
   });
   createdOrderId = undefined;
@@ -55,7 +55,9 @@ test('places a demo order and confirms that no payment was made', async ({ page 
   await page.getByRole('button', { name: 'Place demo order' }).click();
   const response = await orderResponse;
   expect(response.status()).toBe(201);
-  createdOrderId = (await response.json()).id;
+  const order = await response.json();
+  createdOrderId = order.id;
+  expect(order).toMatchObject({ subtotal: 120, discount: 0, deliveryFee: 25, total: 145, paymentMode: 'demo' });
   await expect(page.getByRole('status').filter({ hasText: 'No payment was made' })).toBeVisible();
   await expect(page.locator('#cart-count')).toHaveText('0');
 });
